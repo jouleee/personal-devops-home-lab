@@ -49,3 +49,19 @@ jobs:
 
       - name: Run tests inside container
         run: docker run --rm inventory-api:ci python -m pytest -v
+
+  promote:
+    name: Promote Commit for Deployment
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout verified commit
+        uses: actions/checkout@v6
+
+      - name: Update deployment branch
+        run: git push origin HEAD:refs/heads/deploy-ready
