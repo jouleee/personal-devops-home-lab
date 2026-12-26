@@ -1,25 +1,52 @@
-from fastapi.testclient import TestClient
-from app.main import app
+def test_root(client):
+    response = client.get("/")
 
-client = TestClient(app)
+    assert response.status_code == 200
+    assert response.json()["message"] == "Inventory Management API"
 
-def test_health_check():
+
+def test_health_check(client):
     response = client.get("/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
 
-def test_create_item():
+
+def test_empty_items(client):
+    response = client.get("/items")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_create_item(client):
     response = client.post(
         "/items",
         json={"name": "Keyboard", "quantity": 10}
     )
 
     assert response.status_code == 201
-    assert response.json()["name"] == "Keyboard"
-    assert response.json()["quantity"] == 10
 
-def test_invalid_quantity():
+    data = response.json()
+
+    assert data["name"] == "Keyboard"
+    assert data["quantity"] == 10
+    assert "id" in data
+
+
+def test_get_item(client):
+    created = client.post(
+        "/items",
+        json={"name": "Monitor", "quantity": 3}
+    ).json()
+
+    response = client.get(f"/items/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == created
+
+
+def test_invalid_quantity(client):
     response = client.post(
         "/items",
         json={"name": "Mouse", "quantity": -5}
@@ -27,7 +54,17 @@ def test_invalid_quantity():
 
     assert response.status_code == 422
 
-def test_item_not_found():
+
+def test_invalid_name(client):
+    response = client.post(
+        "/items",
+        json={"name": "", "quantity": 5}
+    )
+
+    assert response.status_code == 422
+
+
+def test_item_not_found(client):
     response = client.get("/items/99999")
 
     assert response.status_code == 404
