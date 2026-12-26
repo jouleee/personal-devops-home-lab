@@ -1,12 +1,10 @@
-name: Inventory API CI Pipeline
+﻿name: Inventory API CI Pipeline
 
 on:
   push:
     branches: [main]
-
   pull_request:
     branches: [main]
-
   workflow_dispatch:
 
 permissions:
@@ -50,7 +48,7 @@ jobs:
       - name: Run tests inside container
         run: docker run --rm inventory-api:ci python -m pytest -v
 
-    promote:
+  promote:
     name: Promote Commit for Deployment
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
