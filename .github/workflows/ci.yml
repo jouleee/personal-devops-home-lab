@@ -50,7 +50,7 @@ jobs:
       - name: Run tests inside container
         run: docker run --rm inventory-api:ci python -m pytest -v
 
-  promote:
+    promote:
     name: Promote Commit for Deployment
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -59,9 +59,30 @@ jobs:
     permissions:
       contents: write
 
+    concurrency:
+      group: deploy-ready
+      cancel-in-progress: false
+
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Update deployment branch
-        run: git push origin HEAD:refs/heads/deploy-ready
+        run: |
+          git fetch origin --prune
+
+          if git show-ref --verify --quiet refs/remotes/origin/deploy-ready; then
+            if git merge-base --is-ancestor HEAD origin/deploy-ready; then
+              echo "Commit already promoted or superseded."
+              exit 0
+            fi
+
+            if ! git merge-base --is-ancestor origin/deploy-ready HEAD; then
+              echo "Deployment branch has diverged."
+              exit 1
+            fi
+          fi
+
+          git push origin HEAD:refs/heads/deploy-ready
